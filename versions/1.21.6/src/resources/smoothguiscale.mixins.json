@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.greensurge.smoothguiscale.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["GuiRendererMixin", "MinecraftMixin", "OldSodiumOptionMixin", "PictureInPictureRendererMixin", "VideoSettingsScreenMixin", "WindowMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

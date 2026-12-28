@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "smoothguiscale",
+  "version": "${version}",
+  "name": "Smooth GUI Scale",
+  "description": "GUI scale slider in 0.1 steps that remembers what you set.",
+  "authors": ["GreenSurge"],
+  "license": "MIT",
+  "icon": "assets/smoothguiscale/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "sodium:config_api_user": ["com.greensurge.smoothguiscale.SodiumSettings"]
+  },
+  "mixins": ["smoothguiscale.mixins.json"],
+  "accessWidener": "smoothguiscale.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "${mc}",
+    "java": ">=${java}"
+  },
+  "breaks": {
+    "gui_slider": "*"
+  }
+}

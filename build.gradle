@@ -1,0 +1,59 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' apply false
+	id 'net.fabricmc.fabric-loom-remap' apply false
+}
+
+subprojects {
+	def obfuscated = project.name.startsWith('1.')
+	apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+	version = "${mod_version}+mc${mc_label}"
+	base { archivesName = 'smooth-gui-scale' }
+
+	repositories {
+		exclusiveContent {
+			forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+			filter { includeGroup 'maven.modrinth' }
+		}
+	}
+
+	def shared = ['common'] + source_sets.split(',').collect { it.trim() }.findAll { it }
+	def parent = findProperty('extends') ? rootProject.file("versions/${findProperty('extends')}") : null
+	def own = fileTree('src/java').matching { include '**/*.java' }.collect { file('src/java').toPath().relativize(it.toPath()).toString() }
+	sourceSets.main {
+		java.srcDirs = shared.collect { rootProject.file("src/$it/java") } + file('src/java')
+		if (parent) java.srcDir(parent.toPath().resolve('src/java').toFile())
+		java.exclude { f -> parent && !f.directory && f.file.toPath().startsWith(parent.toPath()) && f.path in own }
+		resources.srcDirs = [rootProject.file('src/common/resources'), new File(parent ?: projectDir, 'src/resources')]
+	}
+
+	loom.accessWidenerPath = new File(parent ?: projectDir, 'src/resources/smoothguiscale.accesswidener')
+
+	dependencies {
+		minecraft "com.mojang:minecraft:${minecraft_version}"
+		if (obfuscated) {
+			mappings loom.officialMojangMappings()
+			modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+		} else {
+			implementation "net.fabricmc:fabric-loader:${loader_version}"
+		}
+		sodium_versions.split(',').each {
+			add(obfuscated ? 'modCompileOnly' : 'compileOnly', "maven.modrinth:${it.trim()}")
+		}
+	}
+
+	def props = [version: project.version, mc: mc_range, java: java_version]
+	processResources {
+		inputs.properties props
+		filesMatching('fabric.mod.json') { expand props }
+	}
+
+	java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+	tasks.withType(JavaCompile).configureEach { options.release = java_version as int }
+	jar { from(rootProject.file('LICENSE')) }
+}
+
+tasks.register('collectJars', Copy) {
+	subprojects.each { p -> from(p.tasks.named(p.name.startsWith('1.') ? 'remapJar' : 'jar')) }
+	into layout.buildDirectory.dir('jars')
+}
